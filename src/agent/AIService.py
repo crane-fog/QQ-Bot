@@ -59,19 +59,19 @@ class AIService:
         self._gemini_client = Client(api_key="placeholder")
         self._tavily_provider = None
 
-    def set_configs(self, config_path: str, persona_path: str, tool_def_path: str):
+    def set_configs(self, config_path: str, persona_path: str):
         with open(config_path, encoding="utf-8") as f:
             self._config = tomlkit.load(f)
             for _, provider_config in self._config["provider"].items():
-                if provider_config["type"] == "tavily":
+                if provider_config.get("type") == "tavily":
                     self._tavily_provider = provider_config
                     break
         with open(persona_path, encoding="utf-8") as f:
             self.persona = f.read()
-        with open(tool_def_path, encoding="utf-8") as f:
-            self.tool_map = {
-                tool_def["declaration"]["function"]["name"]: tool_def for tool_def in tool_defs
-            }
+
+        self.tool_map = {
+            tool_def["declaration"]["function"]["name"]: tool_def for tool_def in tool_defs
+        }
 
     async def agenerate(
         self,
@@ -292,7 +292,7 @@ class AIService:
                     base_url=profile.provider.base_url,
                     timeout=None
                     if isinstance(profile.provider.timeout_seconds, NotGiven)
-                    else profile.provider.timeout_seconds,
+                    else profile.provider.timeout_seconds * 1000,
                     headers={"x-goog-api-key": profile.provider.api_key},
                 ),
             ),
