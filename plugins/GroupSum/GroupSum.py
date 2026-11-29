@@ -105,7 +105,7 @@ class GroupSum(Plugins):
             for row in reversed(rows):
                 msg = await resolve_reply(session, row.msg)
                 if resolve_imgs:
-                    img_msgs = resolve_img(row.msg)
+                    img_msgs = resolve_img(msg)
                     img_msgs.insert(
                         0,
                         {

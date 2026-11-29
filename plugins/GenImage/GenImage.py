@@ -89,11 +89,12 @@ class GenImage(Plugins):
             )
             return
 
-        path = f"{os.path.dirname(os.path.abspath(__file__))}/temp/{event.user_id}_{event.message_id}.{resp.mime_type.split('/')[-1]}"
-        with open(path, "wb") as f:
-            f.write(resp.data)
         await api.asyncGroupService.send_group_msg(
-            group_id=event.group_id, message=f"{Reply(id=event.message_id)}{resp.text}"
+            group_id=event.group_id, message=f"{Reply(id=event.message_id)}{resp.text or ' '}"
         )
-        await api.asyncGroupService.send_group_img(group_id=event.group_id, image_path=path)
+        if resp.data and resp.mime_type:
+            path = f"{os.path.dirname(os.path.abspath(__file__))}/temp/{event.user_id}_{event.message_id}.{resp.mime_type.split('/')[-1]}"
+            with open(path, "wb") as f:
+                f.write(resp.data)
+            await api.asyncGroupService.send_group_img(group_id=event.group_id, image_path=path)
         return

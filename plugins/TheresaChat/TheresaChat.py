@@ -144,7 +144,11 @@ class TheresaChat(Plugins):
             )
             self.group_cooldown[group_id] = time.time()
             async for response in stream:
-                if response is not None and response != "" and response != "[NO REPLY]":
+                if (
+                    response is not None
+                    and response.strip() != ""
+                    and response.strip() != "[NO REPLY]"
+                ):
                     await api.asyncGroupService.send_group_msg(group_id=group_id, message=response)
 
     async def load_context_from_db(
