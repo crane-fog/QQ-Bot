@@ -149,6 +149,7 @@ enable = true
 [GroupSum]
 enable = false
 max_length = 1000
+model_support_image = false
 
 [Schedule]
 enable = false
@@ -158,3 +159,7 @@ first_day = "2026-03-02"
 [GiteaReply]
 enable = false
 reply_repo = "owner/repo"
+
+[GenImage]
+enable = false
+lock_enable = true # 控制生图请求排队串行发送

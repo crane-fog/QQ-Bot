@@ -4,7 +4,6 @@ import random
 import re
 import time
 from collections import deque
-from datetime import datetime
 
 from jinja2 import Template
 from sqlalchemy import desc, select
@@ -138,24 +137,19 @@ class TheresaChat(Plugins):
                 resolve_imgs=self.config.get("model_support_image", False),
                 enable_context_optimization=True,
             )
-            response = await ai.generate(
+            stream = ai.agenerate(
                 "chat",
-                [
-                    {"role": "system", "content": persona},
-                    *context_messages,
-                    {
-                        "role": "user",
-                        "content": f"当前时间：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-                        "name": "time_info",
-                    },
-                ],
+                [{"role": "system", "content": persona}, *context_messages],
                 caller_is_owner=event.user_id == self.bot.owner_id,
-                group_id=group_id,
             )
-            if "[NO REPLY]" not in response:
-                # 更新冷却时间
-                self.group_cooldown[group_id] = time.time()
-                await api.asyncGroupService.send_group_msg(group_id=group_id, message=response)
+            self.group_cooldown[group_id] = time.time()
+            async for response in stream:
+                if (
+                    response is not None
+                    and response.strip() != ""
+                    and response.strip() != "[NO REPLY]"
+                ):
+                    await api.asyncGroupService.send_group_msg(group_id=group_id, message=response)
 
     async def load_context_from_db(
         self,

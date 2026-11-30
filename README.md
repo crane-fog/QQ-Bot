@@ -202,7 +202,6 @@ some_special_config = 123
 
 - `[provider.*]`：模型服务商配置
 - `[profile.*]`：模型配置，指定 provider、model 及可选参数，插件按名称引用
-- `[tool.*]`：AI 可调用的工具定义，供 profile 中的 `tools` 列表引用
 
 \*若需使用相关插件，务必填写 api_key
 
