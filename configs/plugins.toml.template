@@ -63,6 +63,9 @@ permission_ids = [123,456]
 [TheresaAI]
 enable = false
 
+[TheresaTrans]
+enable = false
+
 [TheresaBan]
 enable = false
 black_list = [123,456]

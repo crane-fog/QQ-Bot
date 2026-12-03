@@ -46,6 +46,7 @@
 | [`Repeater`](plugins/Repeater.md) | `Group` | 检测复读并按配置撤回或禁言。 | 自动触发 | 是 |
 | [`Schedule`](plugins/Schedule.md) | `Group` | 查看群友今日课表状态并生成图片，支持通过群文件导入课表。 | 命令触发：`Schedule`、发送以 `textbook` 开头的群文件 | 是 |
 | [`TheresaAI`](plugins/TheresaAI.md) | `Group` | 以 Theresa 人设进行群聊问答。 | 命令触发：`Theresa ask <提问内容>` | 是 |
+| [`TheresaTrans`](plugins/TheresaTrans.md) | `Group` | 在中文和英文之间翻译群聊消息。 | 命令触发：`Theresa translate <文本>`、`Theresa trans <文本>` | 是 |
 | [`TheresaBan`](plugins/TheresaBan.md) | `Group` | 对群成员执行禁言。 | 命令触发：`Theresa ban <@> <禁言秒数>` | 是 |
 | [`Theresac`](plugins/Theresac.md) | `Group` | 执行系统命令，仅允许 bot 主人使用。 | 命令触发：`Theresac <命令>` | 是 |
 | [`TheresaCard`](plugins/TheresaCard.md) | `Group` | 处理群名片检查、清理或调试相关操作。 | 命令触发：`Theresa card ...` | 是 |
