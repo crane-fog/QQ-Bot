@@ -23,9 +23,9 @@ class TheresaTrans(Plugins):
         super().__init__(bot)
         self.name = "TheresaTrans"
         self.type = "Group"
-        self.author = "Heai"
+        self.author = "Yinfelix"
         self.introduction = """
-                                小特！
+                                将消息在中文和英文之间互译
                                 usage: Theresa translate/trans <文本>
                             """
         self.init_status()
