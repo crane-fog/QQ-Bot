@@ -1,5 +1,5 @@
 import os
-from asyncio import Lock
+from asyncio import Lock, sleep
 from contextlib import nullcontext
 
 from google.genai import types
@@ -61,25 +61,38 @@ class GenImage(Plugins):
         Log.debug(f"插件：{self.name}在群{event.group_id}触发，prompt: {text}", debug)
         prompt[0]["parts"].append({"text": text})
 
-        try:
-            lock_ctx = self.lock if self.config.get("lock_enable", True) else nullcontext()
-            async with lock_ctx:
-                resp = await ai.generate_image(
-                    profile_name="image_gen",
-                    messages=prompt,
-                    system_prompt="在没有参考图地生成特定形象的角色图片前，你应进行网络搜索来确认形象",
+        success = False
+        lock_ctx = self.lock if self.config.get("lock_enable", True) else nullcontext()
+        async with lock_ctx:
+            cnt = 0
+            while not success and cnt < 10:
+                try:
+                    resp = await ai.generate_image(
+                        profile_name="image_gen",
+                        messages=prompt,
+                        system_prompt="在没有参考图地生成特定形象的角色图片前，你应进行网络搜索来确认形象",
+                    )
+                    success = True
+                except APIError as e:
+                    Log.error(f"插件：{self.name}在群{event.group_id}生成图片失败: {e}")
+                    if e.code == 429:
+                        await sleep(5)
+                        cnt += 1
+                        continue
+                    await api.asyncGroupService.send_group_msg(
+                        group_id=event.group_id,
+                        message=f"{Reply(id=event.message_id)}生成图片失败: {e}",
+                    )
+                    return
+            if not success:
+                Log.error(
+                    f"插件：{self.name}在群{event.group_id}生成图片失败: 上游 API 流控，请稍后重试"
                 )
-        except APIError as e:
-            Log.error(f"插件：{self.name}在群{event.group_id}生成图片失败: {e}")
-            if e.code == 429:
-                msg = "上游 API 流控，请稍后重试"
-            else:
-                msg = f"{e}"
-            await api.asyncGroupService.send_group_msg(
-                group_id=event.group_id,
-                message=f"{Reply(id=event.message_id)}生成图片失败: {msg}",
-            )
-            return
+                await api.asyncGroupService.send_group_msg(
+                    group_id=event.group_id,
+                    message=f"{Reply(id=event.message_id)}生成图片失败: 上游 API 流控，请稍后重试",
+                )
+                return
 
         if resp is None:
             Log.error(f"插件：{self.name}在群{event.group_id}生成图片失败: 未收到有效响应")
