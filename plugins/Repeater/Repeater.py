@@ -37,7 +37,10 @@ class Repeater(Plugins):
         if not self.message_latest.get(group_id):
             self.message_latest[group_id] = ""
 
-        message_newest = event.message
+        # 对 CQ:image 里的 url 字段去掉以实现反复读
+        resolved_message = self.clean_cq_image_url(event.message)
+
+        message_newest = resolved_message
         if message_newest != self.message_latest[group_id]:
             self.message_latest[group_id] = message_newest
             self.counts[group_id] = 1
@@ -88,3 +91,25 @@ class Repeater(Plugins):
 
             api.groupService.send_group_msg(group_id=group_id, message=reply_message)
         return
+
+    def clean_cq_image_url(self, text: str) -> str:
+        idx = text.find("[CQ:image,")
+        if idx == -1 or text.find(",url=", idx + 9) == -1:
+            return text
+        out = []
+        pos = 0
+        while idx != -1:
+            end = text.find("]", idx + 10)
+            if end == -1:
+                break
+            url_start = text.find(",url=", idx + 9, end)
+            if url_start != -1:
+                url_end = text.find(",", url_start + 5, end)
+                out.append(text[pos:url_start])
+                pos = end if url_end == -1 else url_end
+            idx = text.find("[CQ:image,", end + 1)
+
+        if pos == 0:
+            return text
+        out.append(text[pos:])
+        return "".join(out)
