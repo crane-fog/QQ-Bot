@@ -426,7 +426,7 @@ tool_defs: list[ToolDef] = [
             "function": {
                 "name": "set_notification",
                 "strict": False,
-                "description": "Set a notification message to be sent after a specified wait time. You may use [CQ:at,id=123456] to mention specific users in the notification message. Be aware that the message will be later sent by yourself, so you should keep your persona.",
+                "description": "Set a notification message to be sent after a specified wait time. You should use [CQ:at,qq=123456] to mention specific users in the notification message. Be aware that the message will be later sent by yourself, so you should keep your persona.",
                 "parameters": {
                     "type": "object",
                     "properties": {
