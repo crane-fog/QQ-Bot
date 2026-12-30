@@ -49,47 +49,48 @@ def read_img_file(path: str | None = None, url: str | None = None) -> list[dict]
     return [{"type": "image_url", "image_url": {"url": encode_image(path, 1024)}}]
 
 
-async def tavily_search(
+async def web_search(
     base_url: str,
     api_key: str,
-    query: str,
-    chunks_per_source: int = 3,
-    max_results: int = 5,
-    topic: str = "general",
-    exact_match: bool = False,
+    type: str | None = None,
+    query: str | None = None,
+    image: dict | None = None,
+    count: int | None = None,
+    ori_question: str | None = None,
+    need_content: bool | None = None,
 ) -> str:
-    url = base_url + "/search"
-    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
-    payload = {
+    api_url = base_url + "/v1/tools/search"
+    headers = {"Authorization": f"Bearer {api_key}"}
+    if image is not None and image.get("path", None) is not None:
+        image["base64"] = encode_image(image["path"], 8192).split(",", 1)[1]
+        image.pop("path")
+    raw_params = {
+        "type": type,
         "query": query,
-        "search_depth": "advanced",
-        "chunks_per_source": chunks_per_source,
-        "max_results": max_results,
-        "topic": topic,
-        "exact_match": exact_match,
+        "image": image,
+        "count": count,
+        "ori_question": ori_question,
+        "need_content": need_content,
     }
+    json = {k: v for k, v in raw_params.items() if v is not None}
     async with httpx.AsyncClient(timeout=30) as client:
-        response = await client.post(url, headers=headers, json=payload)
+        response = await client.post(api_url, headers=headers, json=json)
+        if response.status_code == 200:
+            result: list[dict] = response.json().get("results", [])
+            for item in result:
+                item.pop("snippet", None)
+            return str(result)
+        else:
+            return f"Web Search API Error: {response.status_code} - {response.text}"
+
+
+async def web_fetch(base_url: str, api_key: str, url: str) -> str:
+    api_url = base_url + "/v1/tools/fetch"
+    headers = {"Authorization": f"Bearer {api_key}"}
+    json = {"url": url}
+    async with httpx.AsyncClient(timeout=30) as client:
+        response = await client.post(api_url, headers=headers, json=json)
         if response.status_code == 200:
             return response.text
         else:
-            return f"tavily API Error: {response.status_code} - {response.text}"
-
-
-async def tavily_extract(
-    base_url: str, api_key: str, urls: str, query: str | None = None, chunks_per_source: int = 3
-) -> str:
-    url = base_url + "/extract"
-    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
-    payload = {
-        "urls": urls,
-        "query": query,
-        "extract_depth": "advanced",
-        "chunks_per_source": chunks_per_source,
-    }
-    async with httpx.AsyncClient(timeout=30) as client:
-        response = await client.post(url, headers=headers, json=payload)
-        if response.status_code == 200:
-            return response.text
-        else:
-            return f"tavily API Error: {response.status_code} - {response.text}"
+            return f"Web Fetch API Error: {response.status_code} - {response.text}"

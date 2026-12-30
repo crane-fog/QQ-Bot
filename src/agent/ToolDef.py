@@ -9,7 +9,7 @@ from src.Api import api
 
 class ToolDef(TypedDict):
     func: Callable
-    type: Literal["default", "async", "image", "tavily", "restricted"]
+    type: Literal["default", "async", "image", "restricted", "deepseek_remote_tool"]
     declaration: ChatCompletionToolUnionParam
 
 
@@ -349,70 +349,99 @@ tool_defs: list[ToolDef] = [
         },
     },
     {
-        "func": Tool.tavily_search,
-        "type": "tavily",
+        "func": Tool.web_search,
+        "type": "deepseek_remote_tool",
         "declaration": {
             "type": "function",
             "function": {
-                "name": "tavily_search",
+                "name": "web_search",
                 "strict": False,
-                "description": "Search the web for information using the tavily API.",
+                "description": "搜索网页或图片，返回结构化的结果列表。支持文本搜索与图片搜索。结果条目部分字段解释：rerank_score = 排序分数，0～3 分，综合考虑相关性、权威性、时效性等维度，大于等于 1.5 分为优质结果。url = 搜索结果链接；图片搜索时为图片所在来源页的链接。date = 发布时间，统一为东八区的 RFC 3339 格式（+08:00）。authority = 网页权威性，0～4（-1 表示未知）；大于等于 3 为极权威结果。",
                 "parameters": {
                     "type": "object",
                     "properties": {
+                        "type": {
+                            "type": "string",
+                            "description": "搜索类型：text 为文本搜索，text_to_image 为以文搜图，image_to_image 为以图搜图。默认为 text。",
+                        },
                         "query": {
                             "type": "string",
-                            "description": "The search query to execute with Tavily.",
+                            "description": "搜索词。text 与 text_to_image 必填，image_to_image 可选（作为辅助检索文本）。必须为 1～10000 个 Unicode 字符，且不能全为空白。text 支持 site:、-site:、引号等搜索语法。",
                         },
-                        "chunks_per_source": {
+                        "image": {
+                            "type": "object",
+                            "description": "image_to_image 的查询图片。type 为 image_to_image 时必填，其它类型不接受该字段。url 与 path 必须且只能传一个，region 选填。",
+                            "properties": {
+                                "url": {
+                                    "type": "string",
+                                    "description": "查询图片地址。不超过 8192 个字符，必须为含 host 的 HTTP/HTTPS URL，且不能携带用户名或密码。",
+                                },
+                                # 此处原始 API 为 base64，为适应 CQ image 的获取，由模型传入本地路径，工具代码将实际以 base64 发送 API 请求
+                                "path": {
+                                    "type": "string",
+                                    "description": "查询图片的完整本地路径。",
+                                },
+                                "region": {
+                                    "type": "object",
+                                    "description": "查询图片中参与搜索的区域，使用相对坐标，取值 0～1。默认使用整张图片；设置后只使用裁剪出的区域。要求 x_max > x_min、y_max > y_min。",
+                                    "properties": {
+                                        "x_min": {
+                                            "type": "number",
+                                            "description": "区域左边界，默认为 0。",
+                                        },
+                                        "y_min": {
+                                            "type": "number",
+                                            "description": "区域上边界，默认为 0。",
+                                        },
+                                        "x_max": {
+                                            "type": "number",
+                                            "description": "区域右边界，默认为 1。",
+                                        },
+                                        "y_max": {
+                                            "type": "number",
+                                            "description": "区域下边界，默认为 1。",
+                                        },
+                                    },
+                                },
+                            },
+                        },
+                        "count": {
                             "type": "integer",
-                            "description": "Chunks are short content snippets (maximum 500 characterseach) pulled directly from the source. Use`chunks_per_source` to define the maximum number of relevant chunks returned per source and to control the `content` length. Chunks will appear in the `content` field as: `<chunk 1> [...] <chunk 2> [...] <chunk 3>`. Available only when `search_depth` is `advanced`.\ndefault: 3\nminimum: 1\nmaximum: 3",
+                            "description": "返回条数，取值在 1 到 50 之间，默认为 10。",
                         },
-                        "max_results": {
-                            "type": "integer",
-                            "description": "The maximum number of search results to return.\ndefault: 5\nminimum: 0\nmaximum: 20",
-                        },
-                        "topic": {
+                        "ori_question": {
                             "type": "string",
-                            "description": "The category of the search.`news` is useful for retrieving real-time updates, particularly about politics, sports, and major current events covered by mainstream media sources. `general` is for broader, more general-purpose searches that may include a wide range of sources.\ndefault: general\nenum:\n- general\n- news\n- finance",
+                            "description": "触发搜索的用户原始问题，1～10000 个字符。提供该字段有助于更好地理解搜索意图；不传入视为未提供。",
                         },
-                        "exact_match": {
+                        "need_content": {
                             "type": "boolean",
-                            "description": 'Ensure that only search results containing the exact quoted phrase(s) in the query are returned, bypassing synonyms or semantic variations. Wrap target phrases in quotes within your query (e.g. `"John Smith" CEO Acme Corp`). Punctuation is typically ignored inside quotes.\ndefault: False',
+                            "description": "是否在 content 中返回网页正文。默认为 false。无论该参数为何，对于每个返回条目，文本搜索总将提供摘要，图片搜索总将提供摘要与该网页上最匹配的一张图片",
                         },
                     },
-                    "required": ["query"],
+                    "required": [],
                     "additionalProperties": False,
                 },
             },
         },
     },
     {
-        "func": Tool.tavily_extract,
-        "type": "tavily",
+        "func": Tool.web_fetch,
+        "type": "deepseek_remote_tool",
         "declaration": {
             "type": "function",
             "function": {
-                "name": "tavily_extract",
+                "name": "web_fetch",
                 "strict": False,
-                "description": "Extract web page content from one or more specified URLs using the Tavily API.",
+                "description": "抓取网页，返回页面标题与 Markdown 格式的内容。",
                 "parameters": {
                     "type": "object",
                     "properties": {
-                        "urls": {
+                        "url": {
                             "type": "string",
-                            "description": "The URL to extract content from.",
-                        },
-                        "query": {
-                            "type": "string",
-                            "description": "User intent for reranking extracted content chunks. When provided, chunks are reranked based on relevance to this query.\ndefault: null",
-                        },
-                        "chunks_per_source": {
-                            "type": "integer",
-                            "description": "Chunks are short content snippets (maximum 500 characterseach) pulled directly from the source. Use`chunks_per_source` to define the maximum number of relevant chunks returned per source and to control the `content` length. Chunks will appear in the `content` field as: `<chunk 1> [...] <chunk 2> [...] <chunk 3>`. Available only when `search_depth` is `advanced`.\ndefault: 3\nminimum: 1\nmaximum: 5",
-                        },
+                            "description": "要抓取的网页地址，长度不超过 8192；必须为含 host 的 HTTP/HTTPS URL，且不能携带用户名或密码。",
+                        }
                     },
-                    "required": ["urls"],
+                    "required": ["url"],
                     "additionalProperties": False,
                 },
             },

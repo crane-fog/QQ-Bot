@@ -27,7 +27,7 @@ class AIProvider:
     name: str
     base_url: str
     api_key: str
-    type: Literal["openai-compatible", "gemini-generate-content", "tavily"]
+    type: Literal["openai-compatible", "gemini-generate-content", "deepseek-tool"]
     timeout_seconds: int | NotGiven
 
 
@@ -57,14 +57,14 @@ class AIService:
     def __init__(self):
         self._openai_client = AsyncOpenAI(api_key="placeholder")
         self._gemini_client = Client(api_key="placeholder")
-        self._tavily_provider = None
+        self._deepseek_tool_provider = None
 
     def set_configs(self, config_path: str, persona_path: str):
         with open(config_path, encoding="utf-8") as f:
             self._config = tomlkit.load(f)
             for _, provider_config in self._config["provider"].items():
-                if provider_config.get("type") == "tavily":
-                    self._tavily_provider = provider_config
+                if provider_config.get("type") == "deepseek-tool":
+                    self._deepseek_tool_provider = provider_config
                     break
         with open(persona_path, encoding="utf-8") as f:
             self.persona = f.read()
@@ -389,19 +389,17 @@ class AIService:
                 result = str(await self.tool_map[tool_name]["func"](**kwargs))
             case "image":
                 result = self.tool_map[tool_name]["func"](**kwargs)
-            case "tavily":
-                if not self._tavily_provider:
-                    raise AIConfigurationError("No tavily search provider found")
-                result = str(
-                    await self.tool_map[tool_name]["func"](
-                        base_url=self._tavily_provider["base_url"],
-                        api_key=self._tavily_provider["api_key"],
-                        **kwargs,
-                    )
-                )
             case "restricted":
                 result = str(
                     self.tool_map[tool_name]["func"](caller_is_owner=caller_is_owner, **kwargs)
+                )
+            case "deepseek_remote_tool":
+                if not self._deepseek_tool_provider:
+                    raise AIConfigurationError("No deepseek tool provider found")
+                result = await self.tool_map[tool_name]["func"](
+                    base_url=self._deepseek_tool_provider["base_url"],
+                    api_key=self._deepseek_tool_provider["api_key"],
+                    **kwargs,
                 )
         Log.info(f"轮{turn + 1}工具调用结果：{result}")
         return result
